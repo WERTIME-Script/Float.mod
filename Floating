@@ -1,0 +1,82 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+
+local char, humanoid, root
+local platform
+local baseY
+local offsetY = -3.2
+local conn
+
+local function setup()
+	char = player.Character or player.CharacterAdded:Wait()
+	humanoid = char:WaitForChild("Humanoid")
+	root = char:WaitForChild("HumanoidRootPart")
+end
+
+setup()
+player.CharacterAdded:Connect(setup)
+
+local gui = Instance.new("ScreenGui", player.PlayerGui)
+gui.ResetOnSpawn = false
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0,150,0,110)
+frame.Position = UDim2.new(0,20,0,200)
+frame.BackgroundColor3 = Color3.fromRGB(20,20,20)
+frame.BorderColor3 = Color3.fromRGB(90,90,90)
+frame.Active = true
+frame.Draggable = true
+Instance.new("UICorner", frame)
+
+local function btn(text,y)
+	local b = Instance.new("TextButton", frame)
+	b.Size = UDim2.new(1,-16,0,28)
+	b.Position = UDim2.new(0,8,0,y)
+	b.BackgroundColor3 = Color3.fromRGB(60,60,60)
+	b.Text = text
+	b.TextColor3 = Color3.new(1,1,1)
+	b.Font = Enum.Font.SourceSans
+	b.TextSize = 14
+	Instance.new("UICorner", b)
+	return b
+end
+
+local saveBtn = btn("SAVE HEIGHT",36)
+local resetBtn = btn("RESET",70)
+
+local function start()
+	if platform then return end
+
+	baseY = root.Position.Y + offsetY
+
+	platform = Instance.new("Part")
+	platform.Size = Vector3.new(12,1,12)
+	platform.Anchored = true
+	platform.CanCollide = true
+	platform.Transparency = 1
+	platform.Parent = workspace
+
+	conn = RunService.Heartbeat:Connect(function()
+		if not (root and humanoid and platform) then return end
+
+		platform.Position = Vector3.new(
+			root.Position.X,
+			baseY,
+			root.Position.Z
+		)
+
+		if humanoid:GetState() == Enum.HumanoidStateType.Landed then
+			baseY = root.Position.Y + offsetY
+		end
+	end)
+end
+
+local function reset()
+	if conn then conn:Disconnect() conn = nil end
+	if platform then platform:Destroy() platform = nil end
+	baseY = nil
+end
+
+saveBtn.MouseButton1Click:Connect(start)
+resetBtn.MouseButton1Click:Connect(reset)
